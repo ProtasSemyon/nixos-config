@@ -73,6 +73,12 @@ in
         FORGE_VERSION = "14.23.5.2860";
         GENERIC_PACK = "/modpacks/pack.zip";
 
+        # Lets `docker exec dj2 mc-send-to-console <cmd>` reach the console
+        # before RCON is up, which is the only way to answer Forge's
+        # "/fml confirm" prompt at start. Deliberately not -Dfml.queryResult:
+        # that would confirm every future registry loss unseen.
+        CREATE_CONSOLE_IN_PIPE = "true";
+
         # Loopback only, behind the socket proxy below, so nothing reaches the
         # server without going through the wake-up path.
         SERVER_PORT = toString serverPort;
