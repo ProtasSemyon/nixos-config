@@ -13,6 +13,9 @@
       # CPU_ENERGY_PERF_POLICY_*. The modern,
       # recommended setup is the "powersave" governor on BOTH AC and battery
       # (it still boosts to max) and to steer behaviour via EPP instead.
+      # That holds only with such a driver. Under acpi-cpufreq (CPUs without
+      # amd-pstate support, e.g. Picasso) "powersave" pins the lowest P-state,
+      # so a host on that driver overrides the governor itself.
       CPU_SCALING_GOVERNOR_ON_AC = "powersave";
       CPU_SCALING_GOVERNOR_ON_BAT = "powersave";
 

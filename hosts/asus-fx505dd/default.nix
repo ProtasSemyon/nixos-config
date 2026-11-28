@@ -94,34 +94,22 @@
   };
 
   # ---------------------------------------------------------------------------
-  # Wi-Fi — Realtek RTL8821CE
+  # Wi-Fi — Realtek RTL8821CE, switched off
   # ---------------------------------------------------------------------------
-  # Handled by the in-tree rtw88_8821ce driver. The out-of-tree tomaspinho
-  # driver that the old guides point at is gone from nixpkgs ("removed due to
-  # lack of maintenance"), and is not needed: the chip has been in rtw88 since
-  # 5.9.
+  # The built-in adapter is not loaded at all; this machine uses Ethernet. The
+  # in-tree rtw88_8821ce driver kept failing on it: first "connected but no
+  # throughput" (ASPM L1 plus masked IRQs), then, with disable_aspm and
+  # disable_lps_deep already set, the chip fell off the PCIe bus
+  # ("pci bus timeout, check dma status", "failed to leave ips state") and the
+  # whole machine froze hard an hour later, 2026-11-29, with nothing in the
+  # journal. Those two module options and the NetworkManager/TLP power-saving
+  # overrides that went with them are gone, since there is nothing left for
+  # them to configure.
   #
-  # What is still needed are two power-saving workarounds. The 8821CE only
-  # leaves ASPM L1 briefly when an IRQ is raised, and IRQs are masked during
-  # NAPI poll, so the link stays in L1 and RX DMA crawls — that is the classic
-  # "connected but no throughput" symptom. Deep LPS additionally deadlocks the
-  # firmware on this chip, which shows up as hard freezes. Both parameter names
-  # were checked against the rtw88 modules in kernel 6.18.
-  #
-  # disable_aspm costs some idle power. If a future kernel carries a DMI quirk
-  # for this laptop, drop these again.
-  boot.extraModprobeConfig = ''
-    options rtw88_pci disable_aspm=1
-    options rtw88_core disable_lps_deep=y
-  '';
-
-  # NetworkManager's own powersave puts the chip back into the state the two
-  # module parameters above exist to avoid.
-  networking.networkmanager.wifi.powersave = false;
-
-  # ...and so does TLP's, which modules/nixos/power.nix turns on for well-behaved
-  # cards.
-  services.tlp.settings.WIFI_PWR_ON_BAT = lib.mkForce "off";
+  # Blacklisting the PCI leaf is enough: rtw88_core and rtw88_pci are only
+  # pulled in as its dependencies. To get Wi-Fi back, remove this line, and
+  # expect to need disable_aspm, disable_lps_deep and probably disable_msi.
+  boot.blacklistedKernelModules = [ "rtw88_8821ce" ];
 
   # ---------------------------------------------------------------------------
   # Graphics — Vega 8 iGPU + GeForce GTX 1050 (PRIME offload)
@@ -153,6 +141,17 @@
   # Deliberately no `programs.gamemode.settings.gpu` here: the card index is
   # ambiguous on a hybrid machine, and pinning the DPM level of the wrong one
   # is worse than leaving it alone. Set it once `ls /sys/class/drm` is known.
+
+  # ---------------------------------------------------------------------------
+  # CPU frequency
+  # ---------------------------------------------------------------------------
+  # Picasso has no CPPC, so amd-pstate never loads (the amd_pstate=active from
+  # modules/nixos/amd.nix is ignored) and the kernel falls back to acpi-cpufreq.
+  # There "powersave" is not the EPP-steered mode power.nix assumes but a pin to
+  # the lowest P-state: every core sat at 1.4 GHz of 2.1 (3.7 boost) on AC,
+  # which tripled Minecraft's load time. schedutil scales with load and reaches
+  # the boost states. On battery the pin is kept; boost is off there anyway.
+  services.tlp.settings.CPU_SCALING_GOVERNOR_ON_AC = lib.mkForce "schedutil";
 
   # ---------------------------------------------------------------------------
   # ASUS platform

@@ -198,7 +198,7 @@ in `home/syncthing.nix`, which is 26 of the instance's 31 GiB).
 ## Verify after the above
 
 ```sh
-cat /sys/module/rtw88_pci/parameters/disable_aspm   # expect Y -- the RTL8821CE workaround
+lsmod | grep rtw88                                  # expect nothing -- the RTL8821CE is blacklisted
 nvidia-smi                                          # dGPU visible
 nvidia-offload glxinfo | grep 'OpenGL renderer'     # offload reaches the GTX 1050
 efibootmgr -v                                       # one NVRAM entry per disk
