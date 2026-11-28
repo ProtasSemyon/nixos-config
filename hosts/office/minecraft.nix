@@ -1,7 +1,15 @@
-{ config, pkgs, ... }:
+{
+  config,
+  lib,
+  pkgs,
+  ...
+}:
 
 let
   name = "dj2";
+  # Where players connect, and where the server itself listens (loopback only).
+  publicPort = 25565;
+  serverPort = 25566;
   dataDir = "/var/lib/minecraft-${name}";
   backupDir = "/data/backups/minecraft";
 
@@ -32,6 +40,9 @@ in
   # Divine Journey 2 is Minecraft 1.12.2 / Forge, so it needs Java 8 and a
   # fast core for the single-threaded tick, which is what the laptops lacked.
   #
+  # The server only runs while someone plays. Systemd owns port 25565 (the
+  # socket below); the first connection starts the container, and the image's
+  # autostop stops it again after the last player has been gone for a while.
   # Host networking on purpose: Docker's published ports bypass the NixOS
   # firewall, whereas here 25565 is subject to it. Only tailscale0 is a trusted
   # interface (modules/nixos/networking.nix), so the server is reachable over
@@ -39,8 +50,15 @@ in
   virtualisation.oci-containers = {
     backend = "docker";
     containers.${name} = {
+      # Not wanted by multi-user.target: the socket starts it on demand.
+      autoStart = false;
       image = "itzg/minecraft-server:java8";
-      extraOptions = [ "--network=host" ];
+      # docker stop gives 10 s by default, then SIGKILL. A big modded world
+      # needs longer to save, and every redeploy of this unit stops the container.
+      extraOptions = [
+        "--network=host"
+        "--stop-timeout=120"
+      ];
       volumes = [
         "${dataDir}:/data"
         "${serverPack}:/modpacks/pack.zip:ro"
@@ -54,6 +72,18 @@ in
         VERSION = "1.12.2";
         FORGE_VERSION = "14.23.5.2860";
         GENERIC_PACK = "/modpacks/pack.zip";
+
+        # Loopback only, behind the socket proxy below, so nothing reaches the
+        # server without going through the wake-up path.
+        SERVER_PORT = toString serverPort;
+        SERVER_IP = "127.0.0.1";
+
+        # Stop (saving the world first) once nobody has been online for 10
+        # minutes, or 20 if nobody ever joins after a start (booting takes
+        # about 4, and the waking client has to retry).
+        ENABLE_AUTOSTOP = "TRUE";
+        AUTOSTOP_TIMEOUT_EST = "600";
+        AUTOSTOP_TIMEOUT_INIT = "1200";
 
         # office has 16 GiB and a desktop session that takes about 4.
         MEMORY = "7G";
@@ -73,6 +103,30 @@ in
         OPS = "SaymoonAmogus";
       };
     };
+  };
+
+  # A clean exit after autostop must stay stopped, not be restarted. The stop
+  # timeout has to outlast docker's --stop-timeout above.
+  systemd.services."docker-${name}".serviceConfig = {
+    Restart = lib.mkForce "no";
+    TimeoutStopSec = lib.mkForce 150;
+  };
+
+  # Wake-up path: a connection to 25565 starts minecraft-dj2.service, which
+  # requires the container and forwards to it. While the server boots (a few
+  # minutes) the forward is refused and the client has to retry. A server-list
+  # ping wakes it too, which is a feature: refresh the list, wait, join.
+  # The proxy dies with the container (Requires=), the socket stays and wakes it
+  # again on the next connection.
+  systemd.sockets."minecraft-${name}" = {
+    wantedBy = [ "sockets.target" ];
+    listenStreams = [ (toString publicPort) ];
+  };
+  systemd.services."minecraft-${name}" = {
+    description = "Wake and proxy the ${name} server";
+    requires = [ "docker-${name}.service" ];
+    after = [ "docker-${name}.service" ];
+    serviceConfig.ExecStart = "${config.systemd.package}/lib/systemd/systemd-socket-proxyd 127.0.0.1:${toString serverPort}";
   };
 
   # SSD, not /data: chunk loading is latency-bound and /data is a spinning disk.
