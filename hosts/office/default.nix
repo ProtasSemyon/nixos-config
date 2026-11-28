@@ -9,6 +9,7 @@
   imports = [
     ./hardware-configuration.nix
     ./disko.nix
+    ./minecraft.nix
     ../../modules/nixos
   ];
 
