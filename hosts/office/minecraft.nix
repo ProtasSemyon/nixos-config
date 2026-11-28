@@ -122,15 +122,19 @@ in
   # requires the container and forwards to it. While the server boots (a few
   # minutes) the forward is refused and the client has to retry. A server-list
   # ping wakes it too, which is a feature: refresh the list, wait, join.
-  # The proxy dies with the container (Requires=), the socket stays and wakes it
-  # again on the next connection.
+  # The proxy must die with the container, and BindsTo= is what does that:
+  # Requires= only propagates an explicit stop, not the container exiting on its
+  # own after autostop. With Requires= the proxy outlived the container, so the
+  # socket never activated it again and every connection got "failed to
+  # connect" until someone restarted it by hand. Once the proxy is gone the
+  # socket stays and wakes everything on the next connection.
   systemd.sockets."minecraft-${name}" = {
     wantedBy = [ "sockets.target" ];
     listenStreams = [ (toString publicPort) ];
   };
   systemd.services."minecraft-${name}" = {
     description = "Wake and proxy the ${name} server";
-    requires = [ "docker-${name}.service" ];
+    bindsTo = [ "docker-${name}.service" ];
     after = [ "docker-${name}.service" ];
     serviceConfig.ExecStart = "${config.systemd.package}/lib/systemd/systemd-socket-proxyd 127.0.0.1:${toString serverPort}";
   };
