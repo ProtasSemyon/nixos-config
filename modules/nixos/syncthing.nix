@@ -30,14 +30,12 @@ let
   };
 in
 {
-  # Keeps the Minecraft instance in step between the laptops. Syncthing is
-  # peer-to-peer, so neither machine is the server and sync happens whenever
-  # both are up; Tailscale/Netbird mean that need not be the same LAN.
+  # Syncthing is peer-to-peer, so neither machine is the server and sync
+  # happens whenever both are up; Tailscale/Netbird mean that need not be the
+  # same LAN.
   #
-  # Caveat worth remembering: a Minecraft world is a pile of binary region
-  # files that no sync tool can merge. Never run the game on both machines at
-  # once, and let the folder reach "Up to Date" before launching on the other
-  # one. Staggered versioning below is the safety net if that goes wrong.
+  # Minecraft is deliberately not synced: instance.cfg carries per-machine
+  # settings (GPU wrapper, Java path), so each laptop keeps its own instance.
   services.syncthing = {
     enable = true;
 
@@ -57,20 +55,6 @@ in
 
     settings = {
       inherit devices;
-
-      folders."divine-journey-2" = {
-        label = "Divine Journey 2";
-        path = "/home/${username}/.local/share/PrismLauncher/instances/Divine Journey 2";
-        # Only the machines the game is played on; office would just carry
-        # 5 GiB it never uses.
-        devices = [
-          "saymoon"
-          "fx505dd"
-        ];
-
-        # A world clobbered by a bad sync is recoverable for a month.
-        versioning = staggered 30;
-      };
 
       # The KeePassXC databases. office is the always-on peer, so an edit made
       # on one laptop reaches the other even when the two are never up at the

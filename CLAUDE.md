@@ -175,25 +175,12 @@ setting, `ls /sys/class/drm` gives the indices and it belongs in the host file.
 
 ### 6. Syncthing device IDs
 
-`modules/nixos/syncthing.nix` keeps the Divine Journey 2 Prism instance in step
-between the two laptops, but its `devices` attrset is still empty, so the folder
-is configured and shared with nobody. Fill it in once both machines have run the
-service at least once:
-
-```sh
-syncthing device-id       # run on each machine
-```
-
-`saymoon` is already filled in. Note the subcommand form: syncthing 2.x dropped
-the `--device-id` flag the older guides use.
-
-The IDs are public; commit them. Both hosts need both entries — each machine
-identifies itself by its own certificate. After that the folder pairs up on its
-own; accept nothing in the web UI, `overrideDevices`/`overrideFolders` make the
-Nix config authoritative.
-
-First sync is roughly 5 GiB (`minecraft/backups` is excluded by the `.stignore`
-in `home/syncthing.nix`, which is 26 of the instance's 31 GiB).
+`modules/nixos/syncthing.nix` syncs the Passwords folder. Minecraft is no longer
+synced (each laptop has its own Prism instance, since `instance.cfg` holds
+per-machine GPU/Java settings). Device IDs for `saymoon`, `fx505dd` and `office`
+are already filled in; `syncthing device-id` prints one (syncthing 2.x dropped
+the `--device-id` flag). `overrideDevices`/`overrideFolders` make the Nix config
+authoritative, so accept nothing in the web UI.
 
 ## Verify after the above
 

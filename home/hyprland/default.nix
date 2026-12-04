@@ -117,7 +117,7 @@ in
 
     hyprpaper = {
       enable = true;
-      wallpaper = "MagicForest.png";
+      wallpaper = "Poop.png";
     };
 
     services.hyprpolkitagent.enable = true;

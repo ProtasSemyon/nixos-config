@@ -11,7 +11,7 @@
   "modules-right": [
     "network",
     "temperature",
-    "wireplumber",
+    "pulseaudio",
     "backlight",
     "clock",
     "battery",
@@ -141,7 +141,7 @@
     // "format-full": "",
     "format-icons": ["", "", "", "", ""],
   },
-  "wireplumber": {
+  "pulseaudio": {
     "scroll-step": 5, // %, can be a float
     "format": "{icon} {volume}%",
     "format-bluetooth": "{icon} {volume}% ",
