@@ -82,6 +82,27 @@ nrsu  # nh os switch --update
 aliases work unchanged on both machines. The repository is expected to live at
 `~/nixos-config`.
 
+### Automatic weekly updates
+
+`modules/nixos/auto-update.nix`. On `office` (`autoUpdate.builder.enable`),
+`nixos-auto-update.service` runs Sundays 04:00: fresh clone of `main` under
+`/var/lib/nixos-auto-update`, `nix flake update`, build every
+`nixosConfiguration`, and only if all of them build, commit `flake.lock` and
+push it to `main` with the `nixos-config-deploy-key` deploy key. The results
+stay rooted there, so harmonia serves them.
+
+Every host runs `nixos-auto-upgrade.service` (6-hourly, on AC only): it
+evaluates its own toplevel from `main` on GitHub and installs it only if the
+cache already has it, so a machine never builds its system on its own.
+Laptops use `boot` (applied at the next reboot), office uses `switch`. It does
+nothing while `~/nixos-config` has uncommitted or unpushed work, since
+installing `main` would drop that work at the next boot.
+
+```sh
+journalctl -u nixos-auto-update   # on office
+journalctl -u nixos-auto-upgrade  # on any host
+```
+
 ## Secrets
 
 sops-nix. `secrets/secrets.yaml` holds the user's SSH keys and is decrypted at

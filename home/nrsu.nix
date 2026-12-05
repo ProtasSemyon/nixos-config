@@ -30,16 +30,7 @@ let
       if git -C "$repo" diff --quiet -- flake.lock; then
         echo "nrsu: flake.lock unchanged, nothing to commit."
       else
-        changes=$(jq -rn --argjson a "$old" --slurpfile b "$repo/flake.lock" '
-          [ $b[0].nodes | to_entries[]
-            | select(.key != "root")
-            | .key as $k
-            | { k: $k,
-                o: ($a.nodes[$k].locked.rev // $a.nodes[$k].locked.narHash // "new"),
-                n: (.value.locked.rev // .value.locked.narHash) }
-            | select(.o != .n)
-            | "\(.k): \(.o[0:12]) -> \(.n[0:12])" ]
-          | join("\n")')
+        changes=$(jq -rn --argjson a "$old" --slurpfile b "$repo/flake.lock" -f ${../lib/flake-lock-changes.jq})
         git -C "$repo" commit --quiet -m "flake: update inputs" -m "$changes" -- flake.lock
         echo "nrsu: committed flake.lock:"
         printf '%s\n' "$changes" | sed 's/^/  /'

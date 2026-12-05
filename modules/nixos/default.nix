@@ -28,6 +28,7 @@
     ./alarm.nix
     ./zram.nix
     ./build-cache.nix
+    ./auto-update.nix
     ./gaming.nix
     ./thunar.nix
     ./obs.nix

@@ -54,6 +54,14 @@
     sccacheDir = "/data/sccache";
   };
 
+  # Builds every host's system weekly with fresh inputs and publishes the lock
+  # (modules/nixos/auto-update.nix). A server has no session to disturb and
+  # rarely reboots, so it switches straight away instead of waiting for boot.
+  autoUpdate = {
+    builder.enable = true;
+    operation = "switch";
+  };
+
   home-manager = {
     useGlobalPkgs = true;
     useUserPackages = true;
