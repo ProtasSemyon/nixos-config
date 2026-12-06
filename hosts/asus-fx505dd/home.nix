@@ -19,6 +19,29 @@ in
   # than just another kanshi profile — add one once that is actually set up.
   services.kanshi.settings = [
     {
+      profile.name = "home-workstation";
+      profile.exec = [
+        reloadWallpaper
+        "edp-refresh"
+      ];
+      profile.outputs = [
+        {
+          criteria = "eDP-1";
+          status = "enable";
+          mode = "1920x1080";
+          position = "1920,0";
+          scale = 1.0;
+        }
+        {
+          criteria = "Dell Inc. DELL P2418D MY3ND93M0GXT";
+          status = "enable";
+          mode = "2560x1440";
+          position = "0,0";
+          scale = 1.333333;
+        }
+      ];
+    }
+    {
       profile.name = "undocked";
       profile.exec = [
         reloadWallpaper

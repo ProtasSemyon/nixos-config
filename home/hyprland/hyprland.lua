@@ -33,6 +33,11 @@ hl.config({
   master = {
     new_status = "master",
   },
+  xwayland = {
+    -- Render XWayland clients (Minecraft, ...) at native monitor resolution
+    -- instead of a scaled logical size that is then stretched.
+    force_zero_scaling = true,
+  },
   input = {
     kb_layout    = "us,ru",
     kb_options   = "grp:caps_toggle,grp_led:caps",

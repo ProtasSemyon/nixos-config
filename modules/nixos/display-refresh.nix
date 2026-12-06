@@ -31,7 +31,12 @@ let
           pos=$(${pkgs.hyprland}/bin/hyprctl -j monitors 2>/dev/null \
             | ${pkgs.jq}/bin/jq -r '.[] | select(.name=="${cfg.output}") | "\(.x)x\(.y)"')
           [ -n "$pos" ] && [ "$pos" != "null" ] || return 0
-          ${pkgs.hyprland}/bin/hyprctl keyword monitor "${cfg.output},${cfg.mode}@$rate,$pos,${cfg.scale}" >/dev/null
+          # Not `hyprctl keyword`: under the Lua config Hyprland rejects it
+          # outright ("keyword can't work with non-legacy parsers"), silently
+          # as far as this script is concerned, since hyprctl still exits 0.
+          # `eval` runs the same hl.monitor() call the generated config uses.
+          ${pkgs.hyprland}/bin/hyprctl eval \
+            "return hl.monitor({ output = '${cfg.output}', mode = '${cfg.mode}@$rate', position = '$pos', scale = '${cfg.scale}' })" >/dev/null
         }
 
         if [ -n "''${HYPRLAND_INSTANCE_SIGNATURE:-}" ]; then
