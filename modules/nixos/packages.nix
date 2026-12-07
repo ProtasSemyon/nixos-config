@@ -12,6 +12,7 @@ in
 {
   # System-wide packages. To search, run: nix search wget
   environment.systemPackages = with pkgs; [
+    inputs.learnharness-flake.packages.${pkgs.stdenv.hostPlatform.system}.default
     lm_sensors
     fzf
     valgrind

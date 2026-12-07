@@ -320,6 +320,26 @@
         "type": "github"
       }
     },
+    "learnharness-flake": {
+      "inputs": {
+        "nixpkgs": [
+          "nixpkgs"
+        ]
+      },
+      "locked": {
+        "lastModified": 1796576840,
+        "narHash": "sha256-fliOPXEgyQq0ChO3YlHvlobuH+qv1jU1JD3xOjFKzUo=",
+        "owner": "P1roks",
+        "repo": "learnharness-flake",
+        "rev": "d151b25b0291578dcf9841b840ad7ac72a389ccb",
+        "type": "github"
+      },
+      "original": {
+        "owner": "P1roks",
+        "repo": "learnharness-flake",
+        "type": "github"
+      }
+    },
     "mnw": {
       "locked": {
         "lastModified": 1784154424,
@@ -496,6 +516,7 @@
         "home-manager": "home-manager",
         "humanizer": "humanizer",
         "hyprland-guiutils": "hyprland-guiutils",
+        "learnharness-flake": "learnharness-flake",
         "nix-index-database": "nix-index-database",
         "nixos-hardware": "nixos-hardware",
         "nixpkgs": "nixpkgs_4",
