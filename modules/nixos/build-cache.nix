@@ -105,9 +105,11 @@ in
     # --- every machine except the host: use the cache, feed it ------------
     (lib.mkIf (!isServer) {
       nix.settings = {
-        # Priority 50 sits after cache.nixos.org (40): public paths keep
-        # coming from the CDN, office supplies what only we have built.
-        substituters = [ "http://${host}:${toString cfg.nixPort}?priority=50" ];
+        # Priority 10 puts office ahead of every public cache (elxreno is 30,
+        # cache.nixos.org 40): the weekly build already holds the whole
+        # closure, so a switch pulls it over the LAN/tailnet instead of the
+        # internet. Paths office lacks fall through to the public caches.
+        substituters = [ "http://${host}:${toString cfg.nixPort}?priority=10" ];
         trusted-public-keys = [ cfg.publicKey ];
         # Off the tailnet the host cannot be reached; give up quickly and
         # build or fetch elsewhere instead of stalling every substitution.
