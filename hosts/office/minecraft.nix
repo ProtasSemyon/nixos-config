@@ -113,9 +113,26 @@ in
 
   # A clean exit after autostop must stay stopped, not be restarted. The stop
   # timeout has to outlast docker's --stop-timeout above.
-  systemd.services."docker-${name}".serviceConfig = {
-    Restart = lib.mkForce "no";
-    TimeoutStopSec = lib.mkForce 150;
+  systemd.services."docker-${name}" = {
+    serviceConfig = {
+      Restart = lib.mkForce "no";
+      TimeoutStopSec = lib.mkForce 150;
+    };
+
+    # The pack's FTB Backups duplicates minecraft-dj2-backup below, only worse:
+    # a 2 GB zip every 30 minutes on the SSD, ~1.5 min of extra lag each time.
+    # Its own save-off also overlapped our RCON save-all flush, which runs on
+    # the RCON thread in 1.12 and raced the chunk unload in
+    # ChunkProviderServer.tick: ConcurrentModificationException, server down
+    # (2026-12-16). Forced off on every start, so a pack update that rewrites
+    # the config cannot re-enable it.
+    preStart = lib.mkAfter ''
+      cfg=${dataDir}/config/ftbbackups.cfg
+      if [ -f "$cfg" ]; then
+        ${pkgs.gnused}/bin/sed -i 's/B:enabled=true/B:enabled=false/' "$cfg"
+        chown 1000:1000 "$cfg"
+      fi
+    '';
   };
 
   # Wake-up path: a connection to 25565 starts minecraft-dj2.service, which
