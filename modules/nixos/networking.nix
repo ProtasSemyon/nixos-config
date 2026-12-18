@@ -1,4 +1,9 @@
-{ config, pkgs, ... }:
+{
+  config,
+  pkgs,
+  username,
+  ...
+}:
 
 {
   networking.networkmanager.enable = true;
@@ -14,6 +19,11 @@
   };
 
   services.netbird.enable = true;
+
+  # The NetBird SSO session is renewed by a user timer (home/netbird.nix).
+  # Linger starts the user manager at boot, so the renewal also runs on a
+  # machine nobody has logged in to.
+  users.users.${username}.linger = true;
 
   # Netbird's policy rule (priority 110) sends whole subnets and public IPs —
   # the office's among them — into its tunnel, ahead of Tailscale's own rules
