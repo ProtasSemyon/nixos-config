@@ -103,6 +103,14 @@ journalctl -u nixos-auto-update   # on office
 journalctl -u nixos-auto-upgrade  # on any host
 ```
 
+## Minecraft (Divine Journey 2)
+
+office runs the DJ2 server on Cleanroom (Forge 1.12.2 fork, Java 25) in
+`hosts/office/minecraft.nix`; the laptops get `dj2-cleanroom-instance` for the
+Prism side (`home/minecraft.nix`). Pack version, Cleanroom version and the mod
+changes Cleanroom needs are all in `pkgs/dj2/cleanroom.json`. Updates go
+through the `dj2-update` skill (`.claude/skills/dj2-update/SKILL.md`).
+
 ## Secrets
 
 sops-nix. `secrets/secrets.yaml` holds the user's SSH keys and is decrypted at

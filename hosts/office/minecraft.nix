@@ -13,32 +13,43 @@ let
   dataDir = "/var/lib/minecraft-${name}";
   backupDir = "/data/backups/minecraft";
 
-  # Official Divine Journey 2 server pack. It has to match the client's pack
-  # version exactly, so bump this together with the Prism instance.
-  # https://www.curseforge.com/minecraft/modpacks/divine-journey-2/files/8203809
+  # Everything that differs from the official pack -- its version, the
+  # Cleanroom release, mods taken out or added -- lives in
+  # pkgs/dj2/cleanroom.json, shared with the Prism instances on the laptops
+  # (dj2-cleanroom-instance). The dj2-update skill bumps it.
+  dj2 = lib.importJSON ../../pkgs/dj2/cleanroom.json;
+  serverSide = lib.filter (m: m.side != "client");
+
+  # The official server pack. It has to match the client's pack version.
   serverPack = pkgs.fetchurl {
-    name = "Divine_Journey_2.23.4_Server_Pack.zip";
-    url = "https://edge.forgecdn.net/files/8203/809/Divine_Journey_2.23.4_Server_Pack.zip";
-    hash = "sha256-aSyCCmNqtZoFC6VgI146+YUvWY0Y9drZMSceTL1ymDE=";
+    name = "Divine_Journey_${dj2.pack.version}_Server_Pack.zip";
+    inherit (dj2.pack.server) url hash;
   };
 
-  # Quarry Opt: a server-side Mixin patch for Extra Utilities 2's Quantum
-  # Quarry (cached filters, no throwaway item entities, smaller chunk wipe).
-  # Not in the pack yet, see
-  # https://github.com/Divine-Journey-2/Divine-Journey-2/pull/1368
-  # Server-only, so the Prism instance does not get it. Drop this once the pack
-  # ships it. The jar was read before use: it touches no network, process or
-  # reflection APIs, only Forge's config file.
-  quarryOpt = pkgs.fetchurl {
-    url = "https://mediafilez.forgecdn.net/files/9006/969/quarryopt-1.0.1.jar";
-    hash = "sha256-NU0aS9gwmGinN3NC9QWhMdI1OlVmpW1PnPprSGwCd6M=";
+  crVersion = dj2.cleanroom.version;
+  cleanroomInstaller = pkgs.fetchurl {
+    name = "cleanroom-${crVersion}-installer.jar";
+    inherit (dj2.cleanroom.installer) url hash;
   };
+  # Only runs the installer on the host; the server itself uses the image's Java.
+  jdk = pkgs."jdk${toString dj2.cleanroom.java}_headless";
+
+  removeMods = map (m: m.file) (serverSide dj2.mods.remove);
+  addMods = map (m: {
+    inherit (m) file;
+    src = pkgs.fetchurl {
+      name = m.file;
+      inherit (m) url hash;
+    };
+  }) (serverSide dj2.mods.add);
 
   docker = "${config.virtualisation.docker.package}/bin/docker";
 in
 {
-  # Divine Journey 2 is Minecraft 1.12.2 / Forge, so it needs Java 8 and a
-  # fast core for the single-threaded tick, which is what the laptops lacked.
+  # Divine Journey 2 is Minecraft 1.12.2. It runs on Cleanroom, a Forge 1.12.2
+  # fork for modern Java, rather than on Forge and Java 8: on Java 8 a full G1
+  # collection is single-threaded and stalled the server for 70-80 s at a time
+  # (2026-12-16), and Java 25 also loads the pack noticeably faster.
   #
   # The server only runs while someone plays. Systemd owns port 25565 (the
   # socket below); the first connection starts the container, and the image's
@@ -52,7 +63,7 @@ in
     containers.${name} = {
       # Not wanted by multi-user.target: the socket starts it on demand.
       autoStart = false;
-      image = "itzg/minecraft-server:java8";
+      image = "itzg/minecraft-server:java${toString dj2.cleanroom.java}";
       # docker stop gives 10 s by default, then SIGKILL. A big modded world
       # needs longer to save, and every redeploy of this unit stops the container.
       extraOptions = [
@@ -62,16 +73,25 @@ in
       volumes = [
         "${dataDir}:/data"
         "${serverPack}:/modpacks/pack.zip:ro"
-        # The image copies everything in /mods into /data/mods on start.
-        "${quarryOpt}:/mods/quarryopt-1.0.1.jar:ro"
-      ];
+      ]
+      # The image copies everything in /mods into /data/mods on start.
+      ++ map (m: "${m.src}:/mods/${m.file}:ro") addMods;
       environment = {
         # Accepting Mojang's EULA is the owner's decision; this records it.
         EULA = "TRUE";
-        TYPE = "FORGE";
         VERSION = "1.12.2";
-        FORGE_VERSION = "14.23.5.2860";
         GENERIC_PACK = "/modpacks/pack.zip";
+        # Renamed to *.disabled whenever the pack is (re)applied; preStart
+        # removes them from an install that already has them.
+        GENERIC_PACKS_DISABLE_MODS = lib.concatStringsSep " " removeMods;
+
+        # Cleanroom is installed by preStart, not by the image: the image's
+        # TYPE=CLEANROOM starts it with `java -cp`, which ZenUtils cannot cope
+        # with (see pkgs/dj2/launcher-jar.py). The launcher jar is the same
+        # classpath behind `java -jar`, and these are Cleanroom's own arguments.
+        TYPE = "CUSTOM";
+        CUSTOM_SERVER = "/data/cleanroom-launcher.jar";
+        EXTRA_ARGS = "--tweakClass net.minecraftforge.fml.common.launcher.FMLServerTweaker";
 
         # Lets `docker exec dj2 mc-send-to-console <cmd>` reach the console
         # before RCON is up, which is the only way to answer Forge's
@@ -91,9 +111,14 @@ in
         AUTOSTOP_TIMEOUT_EST = "600";
         AUTOSTOP_TIMEOUT_INIT = "1200";
 
-        # office has 16 GiB and a desktop session that takes about 4.
-        MEMORY = "7G";
-        USE_AIKAR_FLAGS = "true";
+        # The live heap stays under 2 GiB after a collection; 8 leaves room for
+        # chunk loading. office has 31 GiB, and Canton work takes 10-14 of it.
+        MEMORY = "8G";
+        # Aikar's flags are Java 8 G1 tuning. Java 25's G1 needs none of it:
+        # pauses stayed under 65 ms in testing. Compact headers shrink every
+        # object by 4-8 bytes; the GC log is there to check pauses later.
+        USE_AIKAR_FLAGS = "false";
+        JVM_XX_OPTS = "-XX:+UseCompactObjectHeaders -Xlog:gc*:file=/data/logs/gc.log:time,uptime:filecount=5,filesize=20m";
 
         # The pack ships max-tick-time=-1; the image's default would kill the
         # server on the first long tick.
@@ -123,12 +148,44 @@ in
     # a 2 GB zip every 30 minutes on the SSD, ~1.5 min of extra lag each time.
     # Forced off on every start, so a pack update that rewrites the config
     # cannot re-enable it.
+    #
+    # Cleanroom: install it when the pinned version changes (into a clean
+    # libraries/, as its docs ask), then rebuild the launcher jar from the
+    # installer's argument file, reinstalling if a library has gone missing. Mods the pack ships but Cleanroom cannot use
+    # are deleted here as well, for installs that predate
+    # GENERIC_PACKS_DISABLE_MODS. The installer needs the network only when
+    # the version changes.
     preStart = lib.mkAfter ''
       cfg=${dataDir}/config/ftbbackups.cfg
       if [ -f "$cfg" ]; then
         ${pkgs.gnused}/bin/sed -i 's/B:enabled=true/B:enabled=false/' "$cfg"
         chown 1000:1000 "$cfg"
       fi
+
+      cd ${dataDir}
+      install_cleanroom() {
+        ${jdk}/bin/java -jar ${cleanroomInstaller} server \
+          --version ${crVersion} --dir ${dataDir} \
+          --java ${jdk}/bin/java --no-provision-java --no-gui -y "$@"
+      }
+      launcher_jar() {
+        ${pkgs.python3}/bin/python3 -I ${../../pkgs/dj2/launcher-jar.py} \
+          libraries/com/cleanroommc/cleanroom/${crVersion}/unix_args.txt cleanroom-launcher.jar
+      }
+      if [ "$(cat .cleanroom-version 2>/dev/null)" != ${crVersion} ]; then
+        rm -rf libraries
+        install_cleanroom
+        echo ${crVersion} > .cleanroom-version
+        launcher_jar
+      elif ! launcher_jar; then
+        # The server pack ships a few of the same libraries (vecmath, lzma).
+        # A pack update deletes the old pack's files first, and if the new
+        # pack dropped one, Cleanroom is missing it until reinstalled.
+        install_cleanroom --force
+        launcher_jar
+      fi
+      rm -f ${lib.concatMapStringsSep " " (f: lib.escapeShellArg "mods/${f}") removeMods}
+      chown -R 1000:1000 libraries cleanroom-launcher.jar .cleanroom-version
     '';
   };
 

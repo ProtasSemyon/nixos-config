@@ -1,0 +1,90 @@
+{
+  "pack": {
+    "version": "2.23.4",
+    "server": {
+      "url": "https://github.com/Divine-Journey-2/Divine-Journey-2/releases/download/2.23.4/Divine_Journey_2.23.4_Server_Pack.zip",
+      "hash": "sha256-aSyCCmNqtZoFC6VgI146+YUvWY0Y9drZMSceTL1ymDE="
+    }
+  },
+  "cleanroom": {
+    "version": "0.7.21-alpha",
+    "java": 25,
+    "installer": {
+      "url": "https://github.com/CleanroomMC/Cleanroom/releases/download/0.7.21-alpha/cleanroom-0.7.21-alpha-installer.jar",
+      "hash": "sha256-q+oS/UxtjdtBiUW2eSUTEhL4VXlQnOTpSe5Gt/8wK4A="
+    }
+  },
+  "mods": {
+    "remove": [
+      {
+        "file": "`FermiumBooter-1.4.1.jar",
+        "side": "both",
+        "why": "Built into Cleanroom; a second copy is a DuplicateModsFoundException."
+      },
+      {
+        "file": "serializationisbad-1.5.2.jar",
+        "side": "both",
+        "why": "Redundant on modern Java (Cleanroom's list of mods to remove)."
+      },
+      {
+        "file": "zenutils-1.27.2.jar",
+        "side": "both",
+        "why": "Reads a private Mixin field that Cleanroom's Mixin no longer has. Replaced below."
+      },
+      {
+        "file": "CraftTweaker2-1.12-4.1.20.711.jar",
+        "side": "both",
+        "why": "ZenUtils 1.29.1 refuses CraftTweaker older than 4.1.20.718. Replaced below."
+      },
+      {
+        "file": "mousetweaks-1.12.2-3.1.5.jar",
+        "side": "client",
+        "why": "Cleanroom lists the original as prone to issues. Replaced by the Unofficial fork below."
+      }
+    ],
+    "add": [
+      {
+        "file": "+Fugue-0.25.5.jar",
+        "url": "https://cdn.modrinth.com/data/vylTACsh/versions/ijk8Zy92/%2BFugue-0.25.5.jar",
+        "hash": "sha256-ACvF3R6bqVTo62vRSoWm3DJSWukMJhOqV3xnBnyCCvM=",
+        "side": "both",
+        "why": "Required by Cleanroom: patches old mods for modern Java."
+      },
+      {
+        "file": "ScalarLegacy-1.0.1.jar",
+        "url": "https://mediafilez.forgecdn.net/files/6842/491/Scalar%20Legacy-1.0.1.jar",
+        "hash": "sha256-NQ0cN487Csjns98EMkgru1NBx50H34Q8dHvh1f3CPP4=",
+        "side": "both",
+        "why": "Required by Cleanroom: the Scala 2.11 runtime Forge used to bundle (MrTJPCore, ForgeMultipart)."
+      },
+      {
+        "file": "zenutils-1.29.1.jar",
+        "url": "https://mediafilez.forgecdn.net/files/10377/658/zenutils-1.29.1.jar",
+        "hash": "sha256-Rpcib88farOT8WYsGn1son7MUzWGKwRqPSUb1/E4PD8=",
+        "side": "both",
+        "why": "First ZenUtils that knows about Cleanroom."
+      },
+      {
+        "file": "CraftTweaker2-1.12-4.1.20.718.jar",
+        "url": "https://mediafilez.forgecdn.net/files/9357/132/CraftTweaker2-1.12-4.1.20.718.jar",
+        "hash": "sha256-BbrobVKCdL4oXorq8OcM+CEGYsgSaIRtJyKBuTLjn5c=",
+        "side": "both",
+        "why": "Minimum CraftTweaker for ZenUtils 1.29.1."
+      },
+      {
+        "file": "mousetweaks-1.12.2-3.2.1.jar",
+        "url": "https://mediafilez.forgecdn.net/files/9330/373/mousetweaks-1.12.2-3.2.1.jar",
+        "hash": "sha256-SO7FPLbpiD3PqlLYttBlMlIvvp9bu9eoeU1Rh7Ca7EE=",
+        "side": "client",
+        "why": "Mouse Tweaks Unofficial, the fork Cleanroom recommends."
+      },
+      {
+        "file": "quarryopt-1.0.1.jar",
+        "url": "https://mediafilez.forgecdn.net/files/9006/969/quarryopt-1.0.1.jar",
+        "hash": "sha256-NU0aS9gwmGinN3NC9QWhMdI1OlVmpW1PnPprSGwCd6M=",
+        "side": "server",
+        "why": "Server-side Mixin fix for the Quantum Quarry, not in the pack yet (Divine-Journey-2 PR #1368). The jar was read before use: no network, process or reflection APIs, only Forge's config file."
+      }
+    ]
+  }
+}

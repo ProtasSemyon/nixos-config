@@ -4,6 +4,7 @@
   imports = [
     ./packages.nix
     ./gaming.nix
+    ./minecraft.nix
     ./theme.nix
     ./fish.nix
     ./git.nix
