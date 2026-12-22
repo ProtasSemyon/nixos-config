@@ -121,11 +121,8 @@ in
 
     # The pack's FTB Backups duplicates minecraft-dj2-backup below, only worse:
     # a 2 GB zip every 30 minutes on the SSD, ~1.5 min of extra lag each time.
-    # Its own save-off also overlapped our RCON save-all flush, which runs on
-    # the RCON thread in 1.12 and raced the chunk unload in
-    # ChunkProviderServer.tick: ConcurrentModificationException, server down
-    # (2026-12-16). Forced off on every start, so a pack update that rewrites
-    # the config cannot re-enable it.
+    # Forced off on every start, so a pack update that rewrites the config
+    # cannot re-enable it.
     preStart = lib.mkAfter ''
       cfg=${dataDir}/config/ftbbackups.cfg
       if [ -f "$cfg" ]; then
@@ -163,8 +160,14 @@ in
     "d ${backupDir} 0755 root root -"
   ];
 
-  # Consistent world snapshots: stop autosave, flush, archive, resume. The
-  # trap turns autosave back on even if tar fails. Backups go to the HDD.
+  # World snapshots: stop autosave, let pending writes land, archive, resume.
+  # The trap turns autosave back on even if tar fails. Backups go to the HDD.
+  # No save-all: in 1.12 RCON commands run on the RCON thread, and save-all
+  # queues chunk unloads into the set ChunkProviderServer.tick is iterating on
+  # the server thread. ConcurrentModificationException, server down (crashes
+  # 2026-12-16 and 2026-12-19, both at the 20:00 backup). save-off only sets a
+  # flag, so the snapshot is the last autosave, under a minute old, which is
+  # fine. The sleep lets the async chunk writer drain before tar reads.
   systemd.services."minecraft-${name}-backup" = {
     description = "Snapshot the ${name} world";
     path = with pkgs; [
@@ -182,7 +185,7 @@ in
       fi
       trap '${docker} exec ${name} rcon-cli save-on' EXIT
       ${docker} exec ${name} rcon-cli save-off
-      ${docker} exec ${name} rcon-cli save-all flush
+      sleep 10
       tar -C ${dataDir} -I zstd -cf ${backupDir}/world-$(date +%F-%H%M).tar.zst world
       find ${backupDir} -name 'world-*.tar.zst' -mtime +3 -delete
     '';
