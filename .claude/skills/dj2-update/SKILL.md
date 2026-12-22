@@ -14,6 +14,8 @@ laptops. Everything that differs from the official pack is in **one file,
 - `cleanroom`: loader version, the Java it needs, installer URL and hash.
 - `mods.remove`: pack jars Cleanroom cannot use, by exact file name.
 - `mods.add`: jars to add or use in place of the removed ones, with a `why`.
+- `configs`: our own files under `pkgs/dj2/config/`, copied into the
+  instance's `config/` (for example a Modular Machinery recipe), with a `why`.
 - `side` on each entry: `both`, `server` or `client`.
 
 Who reads it:
@@ -70,6 +72,13 @@ Then check every entry:
   - FermiumBooter and SerializationIsBad stay removed whatever their version.
 - `add`: if the pack now ships the mod itself (for example Quarry Opt, once
   DJ2 PR #1368 is merged), delete the `add` entry.
+- `configs`: re-check each `why` against the new pack. The empty-jar recipe
+  (jar in, jar out: moves it to the output bus) for `lightningcraft_infusion_multiblock` is needed only as long as a recipe
+  of that machine consumes an item whose container is `bewitchment:empty_jar`
+  (Bewitchment's `ItemFume`, here `bewitchment:stone_ichor` in the `ichor` recipe of
+  `scripts/ModSpecific/LightningCraft.zs`). If the machine was renamed, the
+  recipe silently stops matching: grep the new
+  `config/modularmachinery/machinery/` for it.
 - CraftTweaker: the pack's CraftTweaker must be at least the version our
   ZenUtils requires, or keep the replacement.
 - Update `pack.version`, `pack.server.url` (GitHub release asset

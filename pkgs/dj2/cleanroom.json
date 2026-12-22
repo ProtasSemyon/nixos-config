@@ -86,5 +86,12 @@
         "why": "Server-side Mixin fix for the Quantum Quarry, not in the pack yet (Divine-Journey-2 PR #1368). The jar was read before use: no network, process or reflection APIs, only Forge's config file."
       }
     ]
-  }
+  },
+  "configs": [
+    {
+      "file": "modularmachinery/recipes/dj2_local_lightningcraft_infusion_empty_jar.json",
+      "side": "server",
+      "why": "Modular Machinery puts a consumed item's container back into the input bus. The ichor recipe of lightningcraft_infusion_multiblock eats bewitchment:stone_ichor (an ItemFume, whose container is bewitchment:empty_jar) and leaves the empty jar in the input bus, where nothing can extract it. This 1-tick, zero-cost recipe moves empty jars from that machine's input bus to its output bus, where they can be taken out like any product."
+    }
+  ]
 }

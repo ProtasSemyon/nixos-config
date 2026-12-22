@@ -39,6 +39,8 @@ let
     }
   ) (clientSide dj2.mods.add);
 
+  configFiles = map (c: c.file) (clientSide (dj2.configs or [ ]));
+
   # Per-player data in an instance's minecraft/: never overwritten by the pack.
   userData = [
     "saves"
@@ -137,6 +139,11 @@ writeShellApplication {
     ${lib.concatMapStringsSep "\n" (
       m: ''install -m 644 ${m} "$dst/minecraft/mods/"${lib.escapeShellArg m.name}''
     ) addMods}
+
+    # Extra config files (pkgs/dj2/config/).
+    ${lib.concatMapStringsSep "\n" (
+      f: ''install -D -m 644 ${./config + "/${f}"} "$dst/minecraft/config/"${lib.escapeShellArg f}''
+    ) configFiles}
 
     # Launcher settings. Java 8 GC tuning from the pack does not apply to 25.
     # The connect timeout keeps HammerLib's splash download from hanging the

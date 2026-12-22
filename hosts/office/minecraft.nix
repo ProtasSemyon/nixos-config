@@ -42,6 +42,8 @@ let
       inherit (m) url hash;
     };
   }) (serverSide dj2.mods.add);
+  # Files from pkgs/dj2/config/, copied into config/ by the image on every start.
+  configFiles = map (c: c.file) (serverSide (dj2.configs or [ ]));
 
   docker = "${config.virtualisation.docker.package}/bin/docker";
 in
@@ -75,7 +77,9 @@ in
         "${serverPack}:/modpacks/pack.zip:ro"
       ]
       # The image copies everything in /mods into /data/mods on start.
-      ++ map (m: "${m.src}:/mods/${m.file}:ro") addMods;
+      ++ map (m: "${m.src}:/mods/${m.file}:ro") addMods
+      # ...and everything in /config into /data/config.
+      ++ map (f: "${../../pkgs/dj2/config + "/${f}"}:/config/${f}:ro") configFiles;
       environment = {
         # Accepting Mojang's EULA is the owner's decision; this records it.
         EULA = "TRUE";

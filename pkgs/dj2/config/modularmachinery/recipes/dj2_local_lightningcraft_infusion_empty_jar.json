@@ -1,0 +1,17 @@
+{
+    "machine": "lightningcraft_infusion_multiblock",
+    "registryName": "dj2_local_lightningcraft_infusion_empty_jar",
+    "recipeTime": 1,
+    "requirements": [
+        {
+            "type": "item",
+            "io-type": "input",
+            "item": "bewitchment:empty_jar"
+        },
+        {
+            "type": "item",
+            "io-type": "output",
+            "item": "bewitchment:empty_jar"
+        }
+    ]
+}
