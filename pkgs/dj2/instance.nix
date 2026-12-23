@@ -86,7 +86,8 @@ writeShellApplication {
                       (default: "Divine Journey 2 (cleanroom)")
 
     Pack ${dj2.pack.version}, Cleanroom ${dj2.cleanroom.version}, Java ${toString dj2.cleanroom.java}.
-    Saves, options, server list and map data of the Cleanroom instance are kept.
+    Saves, options, server list and map data of the Cleanroom instance are kept;
+    resource packs, shader packs, worlds and maps it lacks are copied over.
     EOF
     }
     [ $# -ge 1 ] && [ "$1" != -h ] && [ "$1" != --help ] || { usage; exit 1; }
@@ -123,6 +124,17 @@ writeShellApplication {
     for f in options.txt optionsof.txt servers.dat; do
       [ -e "$dst/minecraft/$f" ] || [ ! -e "$src/minecraft/$f" ] || cp -a "$src/minecraft/$f" "$dst/minecraft/$f"
     done
+    # Packs, worlds and maps the player has in the Forge instance: each entry
+    # is copied whole if the Cleanroom instance lacks it, never merged into
+    # one that exists (that would mix two states of a world).
+    for d in resourcepacks shaderpacks saves journeymap/data/sp journeymap/data/mp; do
+      [ -d "$src/minecraft/$d" ] || continue
+      mkdir -p "$dst/minecraft/$d"
+      for e in "$src/minecraft/$d"/*; do
+        [ -e "$e" ] || continue
+        [ -e "$dst/minecraft/$d/$(basename "$e")" ] || cp -a "$e" "$dst/minecraft/$d/"
+      done
+    done
     [ -e "$dst/instance.cfg" ] || cp -a "$src/instance.cfg" "$dst/instance.cfg"
     rsync -a --delete "$src/flame/" "$dst/flame/" 2>/dev/null || true
     [ ! -e "$src/icon.png" ] || cp -a "$src/icon.png" "$dst/"
@@ -158,10 +170,15 @@ writeShellApplication {
     }
     sed -i '/^JavaVersion=/d; /^JavaSignature=/d; /^JavaVendor=/d; /^JavaArchitecture=/d; /^JavaRealArchitecture=/d' "$cfg"
     set_cfg name "$name"
+    # Automatic Java picks by Minecraft version (Java 8 for 1.12.2) and
+    # overwrites JavaPath on every launch; instances from CurseForge have it on.
+    set_cfg AutomaticJava false
     set_cfg OverrideJavaLocation true
     set_cfg JavaPath "${javaPath}"
     set_cfg OverrideJavaArgs true
-    set_cfg JvmArgs '"-XX:+UseZGC -XX:+UseCompactObjectHeaders -XX:+AlwaysPreTouch -Dfml.readTimeout=90 -Dsun.net.client.defaultConnectTimeout=5000 -Dsun.net.client.defaultReadTimeout=15000 -Xlog:gc*:file=gc.log:time,uptime:filecount=5,filesize=20m"'
+    # No -XX:+AlwaysPreTouch: with -Xms = -Xmx it makes the whole heap
+    # resident at start, about 6 GB of a 13 GB laptop before anything loads.
+    set_cfg JvmArgs '"-XX:+UseZGC -XX:+UseCompactObjectHeaders -Dfml.readTimeout=90 -Dsun.net.client.defaultConnectTimeout=5000 -Dsun.net.client.defaultReadTimeout=15000 -Xlog:gc*:file=gc.log:time,uptime:filecount=5,filesize=20m"'
 
     echo "\"$name\": pack ${dj2.pack.version}, Cleanroom ${dj2.cleanroom.version}, $(find "$dst/minecraft/mods" -maxdepth 1 -name '*.jar' | wc -l) mods."
   '';
