@@ -46,6 +46,22 @@
     AllowSuspendThenHibernate = "no";
   };
 
+  # ---------------------------------------------------------------------------
+  # Coming back up unattended
+  # ---------------------------------------------------------------------------
+  # Two things outside Nix, set once in the ASRock B360M Pro4 firmware
+  # (Advanced -> ACPI Configuration):
+  #   Restore on AC/Power Loss = Power On  -- boot as soon as mains returns
+  #   PCIE Devices Power On    = Enabled   -- let the NIC wake it from S5
+  #
+  # For the cases the first one does not cover (a shutdown, a hard power-off),
+  # the onboard NIC (eno1, 70:85:c2:8a:22:7f) arms Wake-on-LAN for the magic
+  # packet. Set as NetworkManager's default for every wired connection rather
+  # than through networking.interfaces.<if>.wakeOnLan: that writes a .link
+  # file which, matched, would replace 99-default.link and cost eno1 its
+  # predictable name. 64 = NM_SETTING_WIRED_WAKE_ON_LAN_MAGIC.
+  networking.networkmanager.settings.connection."ethernet.wake-on-lan" = 64;
+
   # Hosts the shared Nix binary cache and the sccache share
   # (modules/nixos/build-cache.nix). Compiler objects are bulky and cheap to
   # lose, so they go on the HDD; the Nix store has to stay on the SSD.
