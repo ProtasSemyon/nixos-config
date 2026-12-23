@@ -61,6 +61,9 @@
   # file which, matched, would replace 99-default.link and cost eno1 its
   # predictable name. 64 = NM_SETTING_WIRED_WAKE_ON_LAN_MAGIC.
   networking.networkmanager.settings.connection."ethernet.wake-on-lan" = 64;
+  # TLP (modules/nixos/power.nix) defaults to WOL_DISABLE=Y and turns it back
+  # off at startup and shutdown, after NetworkManager has armed it.
+  services.tlp.settings.WOL_DISABLE = "N";
 
   # Hosts the shared Nix binary cache and the sccache share
   # (modules/nixos/build-cache.nix). Compiler objects are bulky and cheap to
