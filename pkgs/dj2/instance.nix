@@ -178,6 +178,13 @@ writeShellApplication {
     set_cfg OverrideJavaArgs true
     # No -XX:+AlwaysPreTouch: with -Xms = -Xmx it makes the whole heap
     # resident at start, about 6 GB of a 13 GB laptop before anything loads.
+    # Heap: the live set in play is 2.5-3 GB. A fixed 6 GB heap stays fully
+    # resident under ZGC, and with ~2 GB native on top it pushed a 13 GB
+    # laptop into a swap freeze. 5 GB max leaves ZGC its headroom; the lower
+    # -Xms lets it uncommit what it does not use.
+    set_cfg OverrideMemory true
+    set_cfg MinMemAlloc 2048
+    set_cfg MaxMemAlloc 5120
     set_cfg JvmArgs '"-XX:+UseZGC -XX:+UseCompactObjectHeaders -Dfml.readTimeout=90 -Dsun.net.client.defaultConnectTimeout=5000 -Dsun.net.client.defaultReadTimeout=15000 -Xlog:gc*:file=gc.log:time,uptime:filecount=5,filesize=20m"'
 
     echo "\"$name\": pack ${dj2.pack.version}, Cleanroom ${dj2.cleanroom.version}, $(find "$dst/minecraft/mods" -maxdepth 1 -name '*.jar' | wc -l) mods."

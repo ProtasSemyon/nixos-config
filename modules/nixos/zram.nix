@@ -28,4 +28,14 @@
     # the default 0.1%, which is far too thin for bursty desktop allocations.
     "vm.watermark_scale_factor" = 200;
   };
+
+  # systemd-oomd runs by default but watches no cgroup until a slice opts in,
+  # so when RAM, zram and the swapfile all fill up the machine just thrashes
+  # until it is reset. With these it kills the cgroup under the most memory
+  # pressure (a game scope, a docker container) instead. Same set Fedora
+  # enables by default.
+  systemd.oomd = {
+    enableRootSlice = true;
+    enableUserSlices = true;
+  };
 }
